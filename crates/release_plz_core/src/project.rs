@@ -17,6 +17,7 @@ use crate::{
     Publishable as _, ReleaseMetadata, ReleaseMetadataBuilder, copy_to_temp_dir,
     fs_utils::{self, strip_prefix},
     manifest_dir, new_manifest_dir_path,
+    next_ver::takes_part_in_release,
     release_order::release_order,
     root_repo_path_from_manifest_dir,
     tmp_repo::TempRepo,
@@ -33,7 +34,7 @@ pub struct Project {
     root: Utf8PathBuf,
     /// Directory containing the project manifest
     manifest_dir: Utf8PathBuf,
-    /// Whether the project has more than one release-enabled package.
+    /// Whether more than one release-enabled package takes part in a release.
     /// Not affected by the `single_package` option.
     contains_multiple_releasable_packages: bool,
 }
@@ -76,7 +77,11 @@ impl Project {
             "no public packages found. Are there any public packages in your project? Analyzed packages: {packages_names:?}"
         );
 
-        let contains_multiple_releasable_packages = packages.len() > 1;
+        let contains_multiple_releasable_packages = packages
+            .iter()
+            .filter(|p| takes_part_in_release(p, release_metadata[p.name.as_str()].git_only))
+            .count()
+            > 1;
 
         if let Some(pac) = single_package {
             packages.retain(|p| *p.name == pac);
@@ -121,7 +126,7 @@ impl Project {
         self.packages.iter().collect()
     }
 
-    /// Whether the project has more than one release-enabled package.
+    /// Whether more than one release-enabled package takes part in a release.
     /// This decides the default tag name template, so the update and release
     /// commands must answer it the same way.
     pub(crate) fn contains_multiple_releasable_packages(&self) -> bool {
@@ -374,6 +379,7 @@ mod tests {
             self.release.then(|| ReleaseMetadata {
                 tag_name_template: self.tag_name.clone(),
                 release_name_template: self.release_name.clone(),
+                git_only: false,
             })
         }
     }

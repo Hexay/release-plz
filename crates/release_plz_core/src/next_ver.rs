@@ -39,6 +39,8 @@ pub struct ReleaseMetadata {
     pub tag_name_template: Option<String>,
     /// Template for the git release name created by release-plz.
     pub release_name_template: Option<String>,
+    /// Whether the package is released in `git_only` mode.
+    pub git_only: bool,
 }
 
 pub trait ReleaseMetadataBuilder {
@@ -58,6 +60,7 @@ impl ReleaseMetadataBuilder for UpdateRequest {
         config.generic.release.then(|| ReleaseMetadata {
             tag_name_template: config.generic.tag_name_template.clone(),
             release_name_template: None,
+            git_only: self.should_use_git_only(package_name),
         })
     }
 }

@@ -319,6 +319,8 @@ By default, it's:
 - `"v{{ version }}"` for projects containing a single crate or
   workspaces containing just one public package.
 
+Packages in [`git_only`](#the-git_only-field) mode count as public packages.
+
 Where:
 
 - `{{ package }}` is the name of the package.
@@ -408,6 +410,8 @@ By default, it's:
 - `"{{ package }}-v{{ version }}"` for workspaces containing more than one public package.
 - `"v{{ version }}"` for projects containing a single crate or
   workspaces containing just one public package.
+
+Packages in [`git_only`](#the-git_only-field) mode count as public packages.
 
 Where:
 

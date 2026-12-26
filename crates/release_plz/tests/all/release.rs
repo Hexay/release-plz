@@ -266,8 +266,8 @@ name = "private"
 "#,
     );
     let outcome = context.run_release().success();
-    // `private` is skipped because it's unpublishable.
-    outcome.stdout(release_stdout("published", "published-v0.1.0", "0.1.0"));
+    // `private` is unpublishable, so it's skipped and doesn't affect the default tag name.
+    outcome.stdout(release_stdout("published", "v0.1.0", "0.1.0"));
 }
 
 /// How [`CARGO_WRAPPER`] and the registry behave during the release.

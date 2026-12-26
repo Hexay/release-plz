@@ -1303,6 +1303,37 @@ git_release_name = "{{ package }}-v{{ version }}"
     assert!(context.repo.tag_exists("mybin-v0.1.1").unwrap());
 }
 
+#[tokio::test]
+#[cfg_attr(not(feature = "docker-tests"), ignore = "requires Docker")]
+async fn git_only_default_tag_name_ignores_unreleased_packages() {
+    let context = TestContext::new_workspace_with_packages(&[
+        TestPackage::new("app").with_publish(false),
+        TestPackage::new("helper").with_publish(false),
+    ])
+    .await;
+    context.write_release_plz_toml(
+        r#"
+[[package]]
+name = "app"
+git_only = true
+"#,
+    );
+
+    context.run_release().success();
+    context.repo.git(&["fetch", "--tags"]).unwrap();
+    assert!(context.repo.tag_exists("v0.1.0").unwrap());
+
+    // `release-pr` must look for the same tag that `release` created.
+    let readme = context.package_path("app").join("README.md");
+    fs_err::write(&readme, "# Updated README").unwrap();
+    context.push_all_changes("fix: update app readme");
+    context.run_release_pr().success();
+    let prs = context.opened_release_prs().await;
+    assert_eq!(prs.len(), 1);
+    let body = prs[0].body.as_ref().unwrap();
+    assert!(body.contains("`app`: 0.1.0 -> 0.1.1"));
+}
+
 /// A workspace whose packages inherit `publish = false`, the README and a path-only
 /// dependency from the workspace, released once in git-only mode.
 async fn released_private_workspace() -> TestContext {
